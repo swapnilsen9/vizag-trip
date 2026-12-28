@@ -1,5 +1,5 @@
 // Set by lock.mjs from the version of the trip data. Raise it whenever any file changes.
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const PREFIX = 'vizag-trip-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -8,9 +8,9 @@ const FILES = [
   'trip.js',
   'app.js',
   'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/guide-192.png',
+  'icons/guide-512.png',
+  'icons/guide-touch.png'
 ];
 
 self.addEventListener('install', event => {

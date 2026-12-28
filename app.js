@@ -178,7 +178,7 @@
       <div id="backup" ${restoring ? '' : 'hidden'}><p><label for="backup-text">Paste your saved text here. It replaces the notes and ticks now on this phone.</label></p><textarea id="backup-text"></textarea><div class="go"><button class="btn fill" data-act="restore">Replace my notes and ticks</button></div></div>
       <p class="muted">Version ${esc(T.version)}<br>${esc(T.checked)}</p>`;
   }
-  const FIRST = 'Vizag Trip backup';
+  const FIRST = 'Vizag Guide backup';
   function backupText() {
     const on = o => Object.keys(o).filter(k => o[k]).join(' ');
     return [FIRST, 'done: ' + on(saved.done), 'skipped: ' + on(saved.skipped),
@@ -187,7 +187,7 @@
   }
   function readBackup(text) {
     text = text.replace(/\r\n?/g, '\n').replace(/^\s+/, '');
-    const m = text.match(/^Vizag Trip backup *\ndone:(.*)\nskipped:(.*)\nticked:(.*)\nunticked:(.*)\nnotes: *(?:\n([\s\S]*))?$/);
+    const m = text.match(/^Vizag (?:Guide|Trip) backup *\ndone:(.*)\nskipped:(.*)\nticked:(.*)\nunticked:(.*)\nnotes: *(?:\n([\s\S]*))?$/);
     if (!m) return null;
     const s = Object.assign(blank(), { notes: m[5] || '', hintOff: saved.hintOff });
     const stops = new Set(T.days.flatMap(d => d.stops.map(x => x.id))), items = new Set(allItems.map(i => i.id));
