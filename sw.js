@@ -1,5 +1,5 @@
 // Set by lock.mjs from the version of the trip data. Raise it whenever any file changes.
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const PREFIX = 'vizag-trip-';
 const CACHE = PREFIX + VERSION;
 const FILES = [

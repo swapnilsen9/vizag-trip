@@ -55,8 +55,16 @@
   const mapUrl = dest => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest);
   const tel = n => 'tel:' + n.replace(/\s/g, '');
   const phoneFor = place => place === 'hotel' ? T.hotel.phone : T.eat.items.find(r => r.place === place).phone;
-  const navBtn = place => `<a class="btn fill" href="${esc(mapUrl(T.places[place].dest))}" target="_blank" rel="noopener noreferrer">Navigate<small>${esc(T.places[place].label)}</small></a>`;
-  const callBtn = (number, label) => `<a class="btn" href="${tel(number)}">Call<small>${esc(label)}</small></a>`;
+  const svg = (body, cls) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  const icon = name => svg(T.icons[name] || '', 'line');
+  const chip = name => `<span class="ico" aria-hidden="true">${icon(name)}</span>`;
+  const WAVE = 'M0 12c30 0 30-9 60-9s30 9 60 9 30-9 60-9 30 9 60 9 30-9 60-9 30 9 60 9 30-9 60-9 30 9 60 9v40H0z';
+  const waves = '<svg class="sea" viewBox="0 0 480 52" preserveAspectRatio="none"><path d="' + WAVE + '"/></svg>';
+  // Decoration only: a big faint picture and two drifting waves.
+  const art = (name, sun) => `<span class="art" aria-hidden="true">${sun ? '<i class="sun"></i>' : ''}${name ? icon(name) : ''}${waves}${waves}</span>`;
+  const GO = svg('<path d="M20 4 4 11l7 2 2 7z"/>', 'mini-ico'), RING = svg('<path d="M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>', 'mini-ico');
+  const navBtn = place => `<a class="btn fill" href="${esc(mapUrl(T.places[place].dest))}" target="_blank" rel="noopener noreferrer"><span>${GO}Navigate</span><small>${esc(T.places[place].label)}</small></a>`;
+  const callBtn = (number, label) => `<a class="btn" href="${tel(number)}"><span>${RING}Call</span><small>${esc(label)}</small></a>`;
   function buttons(stop) {
     const b = stop.go.map(navBtn).concat(stop.call.map(p => callBtn(phoneFor(p), T.places[p].label)));
     return b.length ? `<div class="go">${b.join('')}</div>` : '';
@@ -79,30 +87,31 @@
   const tickedHere = new Set(); // keeps a just-ticked item on screen, in case of a slip
   function celebrate(d) {
     const c = d.celebrate;
-    return `<h2>${esc(c.title)}</h2><p>${md(c.intro)}</p>` + c.options.map(o => `<article class="card">
-      <h3>${md(o.name)}</h3><p>${esc(o.where)}</p>
-      <p><strong>${esc(o.time)}</strong> · tickets from <strong>${esc(o.price)}</strong></p>
-      <p>${esc(o.goodFor)}</p><div class="go">${navBtn(o.place)}</div></article>`).join('') + `<p>${md(c.note)}</p>`;
+    return `<h2>${esc(c.title)}</h2><p>${md(c.intro)}</p>` + c.options.map(o => `<article class="card ticket">
+      <h3>${md(o.name)}</h3><p>${esc(o.where)}</p><p>${esc(o.goodFor)}</p>
+      <i class="perf" aria-hidden="true"></i>
+      <p class="pair"><strong>${esc(o.time)}</strong><span>tickets from <b class="price">${esc(o.price)}</b></span></p>
+      <div class="go">${navBtn(o.place)}</div></article>`).join('') + `<p>${md(c.note)}</p>`;
   }
   function smallStop(d, s, now) {
     const past = stopMs(d, s) <= now, tag = saved.skipped[s.id] ? 'Skipped' : saved.done[s.id] ? '✓ Done' : '';
-    return `<article class="stop${past ? ' past' : ''}${saved.skipped[s.id] ? ' skipped' : ''}"><div class="head"><span class="time">${esc(s.time)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${words(s)}${past || saved.skipped[s.id] ? '' : buttons(s)}</article>`;
+    return `<article class="stop${past ? ' past' : ''}${saved.skipped[s.id] ? ' skipped' : ''}"><div class="head">${chip(s.icon)}<span class="time">${esc(s.time)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${words(s)}${past || saved.skipped[s.id] ? '' : buttons(s)}</article>`;
   }
   function preview(d) {
-    return `<article class="card next"><div class="head"><span class="pill">Next day</span><strong>${esc(d.name)}</strong></div>
+    return `<article class="card next"><div class="banner day-${d.id}">${art(d.icon)}<div class="head"><span class="pill">Next day</span><strong>${esc(d.name)}</strong></div>
       <p>First departure</p><p class="time">${esc(d.firstDeparture)}</p>
-      <p class="what">${esc(d.title)}</p><p>${md(d.intro)}</p>${warning(d)}
+      <p class="what">${esc(d.title)}</p></div><p>${md(d.intro)}</p>${warning(d)}
       <dl class="mini">${d.stops.filter(s => !saved.skipped[s.id]).map(s => `<dt>${esc(s.time)}</dt><dd>${md(s.title)}</dd>`).join('')}</dl></article>`;
   }
   function today(now) {
     if (now < at(T.start, '00:00')) {
       const n = Math.round((at(T.start, '00:00') - at(istDate(now), '00:00')) / DAY);
       const left = T.lists[0].items.filter(i => !isTicked(i) || tickedHere.has(i.id));
-      return ['Before the trip', `<article class="card next"><p class="big">${n} ${n === 1 ? 'day' : 'days'}</p><p class="what">${esc(T.startText)}</p></article>
+      return ['Before the trip', `<article class="card hero">${art('', true)}<p class="big">${n} ${n === 1 ? 'day' : 'days'}</p><p class="what">${esc(T.startText)}</p></article>
         <h2>${esc(T.beforeTitle)}</h2>` + (left.length ? `<ul class="checks">${left.map(checkRow).join('')}</ul>` : '<p>Everything on this list is ticked.</p>')];
     }
     const d = dayAt(now);
-    if (!d) return ['Trip finished', `<article class="card next"><p class="big">Trip finished</p><p>The full plan is still here.</p><div class="go"><button class="btn fill" data-act="tab" data-tab="plan">See the full plan</button></div></article>`];
+    if (!d) return ['Trip finished', `<article class="card hero">${art('')}<p class="big">Trip finished</p><p>The full plan is still here.</p><div class="go"><button class="btn fill" data-act="tab" data-tab="plan">See the full plan</button></div></article>`];
 
     const live = d.stops.filter(s => !saved.skipped[s.id]);
     const cur = live.filter(s => stopMs(d, s) <= now).pop();
@@ -110,7 +119,7 @@
     const after = T.days[T.days.indexOf(d) + 1];
     let h = warning(d);
     if (!cur && d.firstDeparture !== d.stops[0].time) h += `<p><strong>First departure: ${esc(d.firstDeparture)}</strong></p>`;
-    if (cur) h += `<article class="card now"><div class="head"><span class="pill n">Now</span><span class="time">${esc(cur.time)}</span>${saved.done[cur.id] ? '<span class="tag">✓ Done</span>' : ''}</div>${words(cur)}${buttons(cur)}</article>`;
+    if (cur) h += `<article class="card now">${art(cur.icon)}<div class="head"><span class="pill n">Now</span><span class="time">${esc(cur.time)}</span>${saved.done[cur.id] ? '<span class="tag">✓ Done</span>' : ''}</div>${words(cur)}${buttons(cur)}</article>`;
     if (next) h += `<article class="card next"><div class="head"><span class="pill">Next</span><span class="time">${esc(next.time)}</span>${next.noClock ? '' : `<span class="count">${countdown(stopMs(d, next) - now)}</span>`}</div><p class="what">${md(next.title)}</p>${buttons(next)}${next.note ? `<p class="note">${md(next.note)}</p>` : ''}</article>`;
     else if (after) h += preview(after);
     if (d.note) h += `<p>${md(d.note)}</p>`;
@@ -127,13 +136,13 @@
   function plan(now) {
     const live = dayAt(now), d = T.days.find(x => x.id === planDay) || live || T.days[0];
     const cur = live === d ? d.stops.filter(s => !saved.skipped[s.id] && stopMs(d, s) <= now).pop() : null;
-    return `<div class="days" role="group" aria-label="Choose a day">${T.days.map(x => { const [w, n] = x.name.split(' '); return `<button data-act="day" data-day="${x.id}" data-key="day-${x.id}" aria-label="${esc(x.name)}" aria-pressed="${x === d}" class="${x === live ? 'istoday' : ''}">${w}<br>${n}</button>`; }).join('')}</div>
-      <h2>${esc(d.name)}: ${esc(d.title)}</h2>
-      <dl class="card glance"><dt>Morning</dt><dd>${esc(d.glance.morning)}</dd><dt>Afternoon</dt><dd>${esc(d.glance.afternoon)}</dd><dt>Evening</dt><dd>${esc(d.glance.evening)}</dd></dl>
+    return `<div class="days" role="group" aria-label="Choose a day">${T.days.map(x => { const [w, n] = x.name.split(' '); return `<button data-act="day" data-day="${x.id}" data-key="day-${x.id}" aria-label="${esc(x.name)}" aria-pressed="${x === d}" class="day-${x.id}${x === live ? ' istoday' : ''}">${w}<br>${n}</button>`; }).join('')}</div>
+      <div class="banner day-${d.id}">${art(d.icon)}<h2><small>${esc(d.name)}:</small> ${esc(d.title)}</h2>
+      <dl class="glance"><dt>Morning</dt><dd>${esc(d.glance.morning)}</dd><dt>Afternoon</dt><dd>${esc(d.glance.afternoon)}</dd><dt>Evening</dt><dd>${esc(d.glance.evening)}</dd></dl></div>
       <p>${md(d.intro)}</p>${warning(d)}${d.note ? `<p>${md(d.note)}</p>` : ''}
       ${d.stops.map(s => {
         const done = !!saved.done[s.id], skip = !!saved.skipped[s.id];
-        return `<article class="stop${skip ? ' skipped' : ''}${s === cur ? ' current' : ''}"><div class="head"><span class="time">${esc(s.time)}</span>${s === cur ? '<span class="tag n">Now</span>' : ''}</div>${words(s)}${buttons(s)}
+        return `<article class="stop${skip ? ' skipped' : ''}${s === cur ? ' current' : ''}"><div class="head">${chip(s.icon)}<span class="time">${esc(s.time)}</span>${s === cur ? '<span class="tag n">Now</span>' : ''}</div>${words(s)}${buttons(s)}
           <div class="go"><button class="btn${done ? ' on' : ''}" data-act="done" data-id="${s.id}" data-key="done-${s.id}" aria-pressed="${done}">${done ? '✓ Done' : 'Mark done'}</button><button class="btn${skip ? ' on' : ''}" data-act="skip" data-id="${s.id}" data-key="skip-${s.id}" aria-pressed="${skip}">${skip ? 'Skipped' : 'Skip'}</button></div></article>`;
       }).join('')}${d.celebrate ? celebrate(d) : ''}`;
   }
@@ -146,7 +155,7 @@
       <div class="filter" role="group" aria-label="Filter by area">${['All', ...new Set(T.eat.items.map(r => r.filter))].map(a => `<button data-act="area" data-area="${a}" data-key="area-${a}" aria-pressed="${a === area}">${a}</button>`).join('')}</div>
       ${T.eat.items.filter(r => area === 'All' || r.filter === area).map(r => {
         const open = r.open.some(([a, b]) => t >= a && t < b);
-        return `<article class="card"><div class="head"><h3>${esc(r.name)}</h3><span class="status ${open ? 'open' : 'closed'}">${open ? 'Open now' : 'Closed'}</span></div>
+        return `<article class="card"><div class="head eat">${chip(r.icon)}<h3>${esc(r.name)}</h3><span class="status ${open ? 'open' : 'closed'}">${open ? 'Open now' : 'Closed'}</span></div>
           <p class="muted">${esc(r.area)}</p><p>${esc(r.goFor)}</p><p><strong>${esc(r.hours)}</strong></p>
           <div class="go">${navBtn(r.place)}${callBtn(r.phone, r.phone)}</div></article>`;
       }).join('')}<p>${md(T.eat.note)}</p>`;
@@ -164,7 +173,7 @@
   function info() {
     const I = T.info;
     return `<article class="card"><h3>${esc(T.hotel.name)}</h3><p>${esc(T.hotel.phone)}</p><div class="go">${navBtn('hotel')}${callBtn(T.hotel.phone, 'Hotel')}</div></article>
-      <article class="card"><h3>Emergency</h3><div class="go"><a class="btn fill" href="tel:${T.emergency}">Call ${T.emergency}</a></div></article>
+      <article class="card sos"><h3>Emergency</h3><div class="go"><a class="btn fill" href="tel:${T.emergency}">Call ${T.emergency}</a></div></article>
       <h2>Ticket prices</h2><p>${md(I.ticketsIntro)}</p>
       <div class="card rows">${I.tickets.map(t => `<div><p class="pair"><span>${esc(t.name)}</span><b>${esc(t.price)}</b></p><p class="muted">${md(t.note)}</p></div>`).join('')}</div>
       <h2>Drive times</h2><p>${md(I.drivesIntro)}</p>
@@ -228,6 +237,16 @@
     ['today', 'plan', 'eat', 'lists', 'info'].forEach(t => { $(t).hidden = t !== name; });
     document.querySelectorAll('.tabs button').forEach(b => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     render(); window.scrollTo(0, 0);
+    document.querySelector('.tabs').style.setProperty('--at', ['today', 'plan', 'eat', 'lists', 'info'].indexOf(name));
+    arrive(name);
+  }
+  // Cards glide in when a tab or day opens, never on the regular refresh.
+  let arriveTimer;
+  function arrive(name) {
+    clearTimeout(arriveTimer);
+    document.querySelectorAll('.arrive').forEach(e => e.classList.remove('arrive'));
+    void $(name).offsetWidth; $(name).classList.add('arrive');
+    arriveTimer = setTimeout(() => $(name).classList.remove('arrive'), 900);
   }
   let toastTimer;
   function toast(text) {
@@ -238,7 +257,7 @@
 
   const acts = {
     tab: d => show(d.tab),
-    day: d => { planDay = d.day; render(); window.scrollTo(0, 0); },
+    day: d => { planDay = d.day; render(); window.scrollTo(0, 0); arrive('plan'); },
     area: d => { area = d.area; render(); },
     done: d => flip('done', 'skipped', d.id),
     skip: d => flip('skipped', 'done', d.id),
