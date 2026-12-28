@@ -217,9 +217,78 @@
     }
   }
 
+  /* ---------- Telugu phrase cards ---------- */
+  let group = 'basics', ask = 'go', query = '';
+  const TE = () => T.telugu, cards = {}; // what each card on screen shows
+  const pcard = (id, en, te, say, extra) => { cards[id] = { en, te, say }; return `<article class="card phrase${extra || ''}"><button data-act="big" data-id="${id}" data-key="p-${id}"><span class="en">${esc(en)}</span><span class="te" lang="te">${esc(te)}</span><span class="say">${esc(say)}</span></button><button class="hear" data-act="hear" data-id="${id}" data-key="h-${id}" aria-label="Hear it: ${esc(en)}">${icon('speak')}</button></article>`; };
+  function placeCard(p) {
+    const a = TE().ask.find(x => x.id === ask), join = (x, y, z) => [x, y, z].filter(Boolean).join(' ');
+    return pcard('to-' + p.id, `${a.en} ${p.en.replace(/^Our hotel/, 'our hotel')}`, join(a.before, p.te, a.after), join(a.sayBefore, p.say, a.sayAfter));
+  }
+  // Rupees in Telugu words, 1 to 99,999: [Telugu, spelling].
+  function rupees(n) {
+    const t = TE(), P = t.parts, out = [], put = w => out.push(w), small = (x, joined) => {
+      if (x === 1 && joined) return put(P.one);
+      if (x < 20) return put([t.ones[x], t.onesSay[x]]);
+      put([t.tens[Math.floor(x / 10) - 2], t.tensSay[Math.floor(x / 10) - 2]]); if (x % 10) small(x % 10, joined);
+    };
+    if (n === 1) put(P.rupee);
+    else {
+      const th = Math.floor(n / 1000), h = Math.floor(n % 1000 / 100), r = n % 100;
+      if (th === 1) put(P.thousand); else if (th) { small(th, true); put(P.thousands); }
+      if (h === 1) put(r ? P.hundredAnd : P.hundred); else if (h) { small(h); put(P.hundreds); }
+      if (r) small(r, true);
+      put(P.rupees);
+    }
+    put(P.give); return [0, 1].map(k => out.map(w => w[k]).join(' '));
+  }
+  function priceCard() {
+    const n = Number($('price').value.replace(/[,\s]/g, '')), ok = Number.isInteger(n) && n > 0 && n < 100000, [te, say] = ok ? rupees(n) : [];
+    $('price-card').innerHTML = ok ? pcard('price', TE().priceEnglish + n.toLocaleString('en-IN'), te, say) : $('price').value.trim() ? '<p class="muted">Enter a whole number from 1 to 99,999.</p>' : '';
+  }
+  function phraseList() {
+    const t = TE(), q = query.trim().toLowerCase(), G = t.groups.find(g => g.id === group), hit = p => q.split(/\s+/).every(w => (p.en + ' ' + p.say).toLowerCase().includes(w));
+    if (q) {
+      const l = t.groups.flatMap(g => g.items).filter(hit), pl = t.places.filter(hit);
+      return l.length + pl.length ? `<h2>Results</h2>${l.map(p => pcard(p.id, p.en, p.te, p.say)).join('')}${pl.map(placeCard).join('')}` : '<p>Nothing found. Try one simple word, such as “water” or “bill”.</p>';
+    }
+    let h = `<h2>${esc(G.name)}</h2>` + (group === 'help' ? `<div class="go sos"><a class="btn fill" href="tel:${T.emergency}">Call ${T.emergency}</a></div>` : '');
+    if (group === 'taxi') h += `<div class="filter" role="group" aria-label="What to ask">${t.ask.map(a => `<button data-act="ask" data-ask="${a.id}" data-key="ask-${a.id}" aria-pressed="${a.id === ask}">${esc(a.en)}…</button>`).join('')}</div>${placeCard(t.places[0])}<details class="card"><summary data-key="more-places">All ${t.places.length} places</summary>${t.places.slice(1).map(placeCard).join('')}</details><h2>On the way</h2>`;
+    h += G.items.map(p => pcard(p.id, p.en, p.te, p.say)).join('');
+    if (group === 'shopping') {
+      h = `<h2>${esc(G.name)}</h2><div class="card"><label for="price"><strong>${esc(t.priceLabel)}</strong></label><input id="price" inputmode="numeric" autocomplete="off" placeholder="250" data-key="price"><div id="price-card"></div></div>` + h.replace(/^<h2>.*?<\/h2>/, '')
+        + `<h2>${esc(t.numbersTitle)}</h2><div class="nums">${[...t.ones.map((w, i) => [i, w, t.onesSay[i]]), ...t.tens.map((w, i) => [(i + 2) * 10, w, t.tensSay[i]]), [100, ...t.parts.hundred], [1000, ...t.parts.thousand]].map(([n, te, say]) => { cards['n' + n] = { en: n.toLocaleString('en-IN'), te, say }; return `<button class="card" data-act="big" data-id="n${n}" data-key="n${n}"><b>${n.toLocaleString('en-IN')}</b><span lang="te">${te}</span><small>${say}</small></button>`; }).join('')}</div>`;
+    }
+    return h;
+  }
+  function telugu() {
+    if (!drawn.telugu) {
+      draw('telugu', `<div class="find"><label for="find" class="muted">Tap a card to show it full screen, or the speaker to hear it.</label><input id="find" type="search" placeholder="Search in English" autocomplete="off" autocapitalize="none" enterkeyhint="search"></div>
+        <div class="groups" role="group" aria-label="Choose a topic">${TE().groups.map(g => `<button data-act="group" data-group="${g.id}">${icon({ driving: 'car', food: 'fork', shopping: 'bag', sights: 'temple', hotel: 'bed' }[g.id] || g.id)}<span>${esc(g.name)}</span></button>`).join('')}</div><div id="phrases" class="stack"></div>`);
+    }
+    document.querySelectorAll('.groups button').forEach(b => b.setAttribute('aria-pressed', !query.trim() && b.dataset.group === group));
+    draw('phrases', phraseList());
+  }
+  // The phone's own Telugu voice, so it needs no connection.
+  function speak(text) {
+    const s = window.speechSynthesis; if (!s) return toast('This phone cannot speak. Show the card instead.');
+    const all = s.getVoices(), v = all.find(x => /^te\b/i.test(x.lang)); if (all.length && !v) return toast('This phone has no Telugu voice. Show the card instead.');
+    s.cancel(); const u = new SpeechSynthesisUtterance(text.replace(':', ',')); u.lang = 'te-IN'; if (v) u.voice = v; u.rate = .85;
+    u.onerror = e => { if (!/cancel|interrupt/.test(e.error)) toast('The phone could not say it. Show the card instead.'); }; s.speak(u);
+  }
+  if (window.speechSynthesis) speechSynthesis.getVoices(); // asks the phone to load its voices early
+  function showBig(id) {
+    const c = cards[id], d = $('big');
+    d.innerHTML = `<p class="en">${esc(c.en)}</p><div class="box"><p id="big-text" class="te" lang="te" tabindex="-1" autofocus>${esc(c.te)}</p></div><p class="say">${esc(c.say)}</p><div class="go"><button class="btn fill" data-act="hear" data-id="${id}"><span>Hear it</span></button><button class="btn" data-act="turn" aria-pressed="false"><span>Turn round</span></button><button class="btn" data-act="close-big"><span>Close</span></button></div>`;
+    d.classList.remove('turned'); if (!d.open) d.showModal(); fit();
+  }
+  // As large as fits, so it can be read at arm's length.
+  function fit() { const t = $('big-text'), b = t && t.parentElement; if (!b) return; let n = 84; do { t.style.fontSize = n + 'px'; n -= 3; } while (n > 24 && (t.scrollHeight > b.clientHeight || t.scrollWidth > b.clientWidth)); }
+  window.addEventListener('resize', fit);
+
   /* ---------- Screen ---------- */
   let tab = 'today';
-  const TITLES = { plan: 'Plan', eat: 'Where to eat', lists: 'Lists', info: 'Info' };
+  const TABS = ['today', 'plan', 'eat', 'lists', 'telugu', 'info'], TITLES = { plan: 'Plan', eat: 'Where to eat', lists: 'Lists', telugu: 'Say it in Telugu', info: 'Info' };
   function render() {
     const now = clock();
     let title = TITLES[tab];
@@ -227,6 +296,7 @@
     if (tab === 'plan') draw('plan', plan(now));
     if (tab === 'eat') draw('eat', eat(now));
     if (tab === 'lists') drawLists();
+    if (tab === 'telugu') telugu();
     if (tab === 'info') draw('info', info());
     $('title').textContent = title;
     $('offline').hidden = navigator.onLine !== false;
@@ -234,10 +304,10 @@
   }
   function show(name) {
     tab = name; tickedHere.clear();
-    ['today', 'plan', 'eat', 'lists', 'info'].forEach(t => { $(t).hidden = t !== name; });
+    TABS.forEach(t => { $(t).hidden = t !== name; });
     document.querySelectorAll('.tabs button').forEach(b => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     render(); window.scrollTo(0, 0);
-    document.querySelector('.tabs').style.setProperty('--at', ['today', 'plan', 'eat', 'lists', 'info'].indexOf(name));
+    document.querySelector('.tabs').style.setProperty('--at', TABS.indexOf(name));
     arrive(name);
   }
   // Cards glide in when a tab or day opens, never on the regular refresh.
@@ -259,6 +329,10 @@
     tab: d => show(d.tab),
     day: d => { planDay = d.day; render(); window.scrollTo(0, 0); arrive('plan'); },
     area: d => { area = d.area; render(); },
+    group: d => { group = d.group; query = $('find').value = ''; render(); const y = $('phrases').getBoundingClientRect().top; if (y > innerHeight * .6 || y < 0) $('phrases').scrollIntoView(); },
+    ask: d => { const open = !!document.querySelector('#phrases details[open]'); ask = d.ask; render(); const m = document.querySelector('#phrases details'); if (m) m.open = open; },
+    big: d => showBig(d.id), hear: d => speak(cards[d.id].te), 'close-big': () => $('big').close(),
+    turn: (d, el) => { el.setAttribute('aria-pressed', $('big').classList.toggle('turned')); },
     done: d => flip('done', 'skipped', d.id),
     skip: d => flip('skipped', 'done', d.id),
     tick: d => { saved.ticks[d.id] = !isTicked(allItems.find(i => i.id === d.id)); if (tab === 'today') tickedHere.add(d.id); save(); render(); },
@@ -276,9 +350,9 @@
   document.addEventListener('click', e => {
     if (e.target.closest('a')) return;
     const el = e.target.closest('[data-act]');
-    if (el) acts[el.dataset.act](el.dataset);
+    if (el) acts[el.dataset.act](el.dataset, el);
   });
-  document.addEventListener('input', e => { if (e.target.id === 'notes') { saved.notes = e.target.value; save(); } });
+  document.addEventListener('input', e => { if (e.target.id === 'find') { query = e.target.value; render(); } if (e.target.id === 'price') priceCard(); if (e.target.id === 'notes') { saved.notes = e.target.value; save(); } });
 
   /* ---------- Staying current ---------- */
   let waiting = null, updating = false, registration = null;
