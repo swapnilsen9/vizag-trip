@@ -1,5 +1,5 @@
 // Set by lock.mjs from the version of the trip data. Raise it whenever any file changes.
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const PREFIX = 'vizag-trip-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -13,10 +13,17 @@ const FILES = [
   'icons/guide-touch.png'
 ];
 
+// The recordings are large, so an update downloads them only when they changed.
+const VOICE = 'voice.bin?v=f5c660717c';
+
 self.addEventListener('install', event => {
   // cache: 'reload' skips the browser's own cache, so a new version is really new.
   event.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    caches.open(CACHE).then(async c => {
+      const kept = await caches.match(VOICE);
+      if (kept) await c.put(VOICE, kept);
+      await c.addAll(FILES.concat(kept ? [] : VOICE).map(f => new Request(f, { cache: 'reload' })));
+    })
   );
 });
 

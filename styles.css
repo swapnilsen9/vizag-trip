@@ -49,9 +49,24 @@ h1, h2, h3, .time, .big, .count, .pill, .btn, .price { font-family: var(--round)
   --w: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8'%3E%3Cpath d='M0 0h48v3c-12 0-12 5-24 5S12 3 0 3z'/%3E%3C/svg%3E");
   -webkit-mask: var(--w) repeat-x 0 0 / 48px 8px; mask: var(--w) repeat-x 0 0 / 48px 8px;
 }
-.top h1 { font-size: 23px; font-weight: 800; line-height: 1.2; flex: 1; min-width: 0; }
+.top h1 { font-size: 23px; font-weight: 800; line-height: 1.2; flex: 1 0 auto; white-space: nowrap; }
 .chip { font-size: 14px; font-weight: 600; border: 1px solid #ffffff99; border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
-.chip.update { background: #fff; color: #0a3d5c; min-height: 44px; padding: 0 14px; font-size: 16px; }
+.chip.update { background: #fff; color: #0a3d5c; min-height: 44px; padding: 0 12px; font-size: 16px; line-height: 1.15; white-space: normal; flex: 0 1 auto; min-width: min-content; }
+@media (max-width: 400px) { .top { gap: 5px; } .chip.update { padding: 0 9px; font-size: 15px; } .top .chip:not(.update) { padding: 2px 7px; } }
+
+.more { display: grid; gap: 6px; }
+.late { position: absolute; top: 7px; right: 10px; min-height: 44px; min-width: 62px; padding: 0 12px; border: 2px solid #fff; border-radius: 99px; background: #6c1f4d8c; font: 750 17px var(--round); }
+.now .was { color: #fff; opacity: .85; flex: 0 0 40%; } .next .was { order: 1; flex-basis: 100%; }
+.pick { display: grid; grid-template-columns: auto minmax(0, 1fr) 84px; gap: 10px; align-items: center; font-weight: 650; }
+#eta { width: 100%; min-width: 0; min-height: 50px; font: 700 20px var(--round); color: var(--ink); background: var(--soft); border: 2px solid var(--line); border-radius: 16px; padding: 4px 12px; margin: 0; }
+.time small { font-size: 16px; font-weight: 650; }
+.was { color: var(--muted); font-size: 17px; font-variant-numeric: tabular-nums; }
+.latebar { display: grid; gap: 8px; background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 8px 12px; }
+/* A sheet at the bottom, in reach of the thumb. */
+#delay { width: calc(100% - 24px); max-width: 480px; margin: auto auto calc(12px + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-radius: 26px; padding: 18px 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+#delay[open] { display: grid; gap: 12px; animation: rise .3s cubic-bezier(.2, .9, .3, 1.1); } #delay::backdrop { background: #03101a99; }
+#delay h2 { margin: 0; } #delay h2:focus { outline: none; }
+.mins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mins .btn { min-height: 58px; font-size: 19px; } .mins small { font-size: 15px; }
 
 main {
   max-width: 640px; margin: 0 auto;
